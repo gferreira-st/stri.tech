@@ -62,6 +62,10 @@
   .figs{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
   .figs figure{margin:0;}
   .figs figure img{height:300px;}
+  .paineis{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;align-items:start;margin:12px 0;}
+  .paineis figure{margin:0;}
+  figure.painel,figure.painel img{background:#202020;}
+  figure.painel img{width:auto;max-width:100%;max-height:none;margin:0 auto;padding:12px;}
   @media (max-width:900px){.figs{grid-template-columns:1fr;}.wrap{display:block;}nav{position:static;width:auto;height:auto;border-right:none;border-bottom:1px solid var(--border);}main{padding:20px 16px 60px;}.cols{grid-template-columns:1fr;}td:first-child{white-space:normal;}}
 </style>
 </head>
@@ -69,7 +73,7 @@
 <div class="wrap">
 <nav>
   <h1>ST DIAGRAM</h1>
-  <div class="sub">Guia de utilização · v2.0</div>
+  <div class="sub">Guia de utilização · v2.1</div>
   <ol>
     <li><a href="#o-que-e">O que é</a></li>
     <li><a href="#tela">A tela</a></li>
@@ -82,6 +86,7 @@
     <li><a href="#ler">Lendo o resultado das etapas</a></li>
     <li><a href="#visual">Visibilidade e exportação</a></li>
     <li><a href="#limites">O que o app não faz</a></li>
+    <li><a href="#normas">Referências normativas</a></li>
     <li><a href="#roteiros">Roteiros de aula</a></li>
     <li><a href="#atalhos">Atalhos</a></li>
   </ol>
@@ -140,6 +145,9 @@
     <tr><td>Carga linear</td><td><kbd>C</kbd></td><td>Clique no início e no fim da linha (por exemplo uma parede sobre a laje).</td></tr>
     <tr><td>Pressão na placa</td><td><kbd>R</kbd></td><td>Clique na placa; uniforme em kN/m² ou hidrostática (γ e cota do topo do líquido).</td></tr>
   </table>
+<h3>Valores das cargas</h3>
+  <p>Selecione a carga para editar os valores; com uma ferramenta de carga ativa e nada selecionado, o painel mostra os valores que a próxima carga vai usar. O rótulo é o texto desenhado junto da seta.</p>
+  <div class="paineis"><figure class="painel"><img src="guia/painel_forca.png" alt="" loading="lazy"><figcaption><b>Força no nó</b>: componentes globais em kN.</figcaption></figure><figure class="painel"><img src="guia/painel_qbarra.png" alt="" loading="lazy"><figcaption><b>Carga na barra</b>: kN/m, no sistema global ou no local da barra.</figcaption></figure><figure class="painel"><img src="guia/painel_pressao.png" alt="" loading="lazy"><figcaption><b>Pressão na placa</b>, hidrostática ("Reservatório apoiado"): γ e cota do topo do líquido; desligando "Hidrostática", vira p uniforme em kN/m².</figcaption></figure></div>
   <h3>Apoios</h3>
   <p>Cada um dos seis graus de liberdade (Ux, Uy, Uz, Rx, Ry, Rz) pode ser <b>livre</b>, <b>travado</b> ou <b>mola</b> (k em kN/m nas translações, kr em kN·m/rad nas rotações; no apoio linear, por metro). Os tipos prontos são atalhos:</p>
   <table class="lv">
@@ -150,6 +158,7 @@
     <tr><td>Engaste móvel</td><td>trava Uz e os giros Rx, Ry</td></tr>
     <tr><td>Mola em Z</td><td>mola vertical (base elástica)</td></tr>
   </table>
+<div class="paineis"><figure class="painel"><img src="guia/painel_apoio.png" alt="" loading="lazy"><figcaption><b>Apoio</b> selecionado ("Balanço: engaste rígido × elástico"): cada grau de liberdade livre, travado ou mola; com mola em rotação aparece o kr. Mudar um GL à mão vira "Personalizado".</figcaption></figure></div>
   <p>O símbolo desenhado em cada plano vertical (XZ e YZ) é o do que está travado nele: engaste, apoio fixo ou móvel, ou mola.</p>
   <h3>Pórtico plano (XZ)</h3>
   <p>No cartão Avançado. Trava o deslocamento em Y e os giros fora do plano XZ em todos os nós: o modelo passa a se comportar como pórtico plano, sem modos fora do plano.</p>
@@ -172,6 +181,7 @@
     <tr><td>Taxa de armadura</td><td>padrão para barras (1%) e placas (0,3%); fyk da armadura (500 MPa)</td><td>—</td></tr>
   </table>
   <p>Fator de rigidez e taxa de armadura também podem ser dados <b>em cada barra ou placa</b> (campo vazio = o do material).</p>
+<div class="paineis"><figure class="painel"><img src="guia/painel_barra.png" alt="" loading="lazy"><figcaption><b>Barra</b> de concreto com a análise avançada ligada ("Pórtico de concreto"): fator de rigidez e taxa de armadura vazios usam os do material; embaixo, as propriedades da seção e os momentos de fissuração (Mr) e de plastificação (Mp) nas duas direções.</figcaption></figure><figure class="painel"><img src="guia/painel_placa.png" alt="" loading="lazy"><figcaption><b>Placa</b> com a análise avançada ligada ("Laje apoiada"): espessura, material, fator e taxa, com mr e mp por metro.</figcaption></figure><figure class="painel"><img src="guia/janela_materiais.png" alt="" loading="lazy"><figcaption><b>Janela de materiais</b>: o concreto do "Pórtico de concreto" com fator 0,5 na inércia, taxas padrão e fyk.</figcaption></figure></div>
   <div class="box warn"><b>Atenção:</b> o fator de rigidez e a taxa de armadura só valem com a <b>análise avançada de materiais</b> ligada. Desligada, o modelo usa a rigidez bruta em todas as análises.</div>
 </section>
 
@@ -207,6 +217,8 @@
   <h2><span class="n">7</span>Etapas de carregamento <span class="tag t-av">análise avançada</span></h2>
   <p>Todas as cargas do modelo são multiplicadas por um fator <b>λ</b> que cresce de zero. λ = 1 é a carga que você aplicou. O cálculo anda <b>de evento em evento</b>: entre dois eventos o comportamento é linear; em cada evento a rigidez muda e o cálculo continua com a nova rigidez.</p>
   <div class="box"><b>Antes de abrir as etapas:</b> confira materiais (fck, fy, fyk), redutores de rigidez e taxa de armadura. Se a análise avançada estiver desligada, o app pede essa confirmação e liga a análise avançada e o P-Δ juntos.</div>
+  <div class="box warn"><b>λ não é coeficiente de segurança da norma.</b> As cargas entram como você as digitou, sem γf, e os materiais com os valores característicos (fck, fyk, fy), sem γc nem γs. λ = 1,93 quer dizer "a estrutura modelada perde a estabilidade com 1,93 vez as cargas digitadas", não que a margem de projeto seja 1,93.</div>
+  <div class="box warn"><b>Capacidade de rotação: o app só avisa.</b> Depois de formada, a rótula de concreto continua girando no Mp até o mecanismo, mas o app compara o giro com a capacidade da NBR 6118 e marca a rótula que passou dela (ver "Capacidade de rotação", mais abaixo). Na peça real a ruptura viria ali, antes do mecanismo e com menos redistribuição.</div>
   <h3>Concreto, em cada direção de flexão</h3>
   <ol class="ord">
     <li><b>Inércia bruta</b> até o momento de fissuração <span class="f">Mr = α · fctk,inf · I / yt</span> (NBR 6118, 17.3.1), com <span class="f">fctk,inf = 0,7 · 0,3 · fck^(2/3)</span> e α = 1,5 em retângulo e círculo, 1,2 em T, 1,3 nas demais.</li>
@@ -230,6 +242,17 @@
 <div class="figs"><figure class=""><img src="guia/etapas_portico.svg" alt="" loading="lazy"><figcaption><b>Pórtico de concreto</b> sem P-Δ, último passo (λ = 2,47): fissuras em laranja do lado tracionado e rótulas numeradas pela ordem de formação.</figcaption></figure><figure class=""><img src="guia/etapas_laje.svg" alt="" loading="lazy"><figcaption><b>Laje apoiada</b>, último passo (λ = 2,16): charneiras em vermelho saindo dos cantos e se juntando no vão maior; faixas fissuradas em laranja.</figcaption></figure></div>
   <h3>Descarga elástica</h3>
   <p>A rótula funciona como uma <b>catraca</b>: gira livre só no sentido do momento que a formou. Se o giro inverter, ela volta a travar, guarda o giro residual e o momento passa a cair elasticamente a partir de Mp. Se o momento voltar a Mp, ela reabre (mantém o número). Sem isso apareciam mecanismos falsos, como uma "punção" na laje em L. A torção esgotada das faixas fica liberada de vez.</p>
+  <h3>Capacidade de rotação <span class="tag t-av">NBR 6118, 14.6.4.4</span></h3>
+  <p>Em cada rótula ou charneira de concreto o app acompanha o <b>giro plástico</b> θp (giro da ponta do elemento menos o giro do nó) e compara com a capacidade da <b>Figura 14.7</b> da NBR 6118:2023:</p>
+  <ul>
+    <li><b>x/d no ELU</b> da seção: <span class="f">x/d = ρ·fyd / (αc·fcd·λ)</span>, com fcd = fck/1,4 e fyd = fyk/1,15 (αc = 0,85 e λ = 0,8 até C50). Quanto menor x/d, maior a capacidade de rotação.</li>
+    <li><b>θpl,adm</b> pela curva da figura (CA-50 ou CA-60; C20 a C50 e C90, com interpolação linear entre C50 e C90, como a norma permite). Os pontos foram tirados dos vetores da figura no PDF da norma.</li>
+    <li>A figura vale para <b>a/d = 3</b>, com a = M/V na seção da rótula; para outras relações, × <span class="f">√((a/d)/3)</span>. Sem cortante (trecho de momento constante) a raiz cresceria sem fim: o app limita a/d a 12.</li>
+    <li>Acima de x/d = 0,45, fora da figura, o app prolonga a reta descendente até zero: seção sem ductilidade.</li>
+  </ul>
+  <p>Quando θp passa de θpl,adm, o passo registra "rotação esgotada na rótula N" (ou "em N charneiras"), a rótula ganha um <b>X</b> preto, o ponto da curva fica preto e o fim do cálculo informa o λ da primeira rotação esgotada. <b>O cálculo continua</b>: é um aviso. O painel das barras e placas de concreto mostra o x/d e o θpl,adm para a/d = 3.</p>
+  <p>Nos exemplos: no pórtico de concreto (taxa 1%, x/d = 0,30) as rótulas giram até ~5 mrad contra ~22 mrad de capacidade e nada esgota; na laje apoiada, três charneiras do centro esgotam junto com o mecanismo (λ 2,16).</p>
+  <p>Aço: sem verificação de capacidade de rotação. A NBR 8800 só admite análise plástica com seções compactas (ver "Referências normativas").</p>
   <h3>Quando o cálculo para</h3>
   <table class="lv">
     <tr><td>Mecanismo formado</td><td>As rótulas tornaram a estrutura hipostática: a rigidez não segura mais a carga.</td></tr>
@@ -267,11 +290,33 @@
     <tr><td>Controle "Passo"</td><td>Botões ▼ ▲ (ou as setas do teclado no campo) andam um passo; o campo aceita o número digitado e o controle deslizante percorre tudo. Vai do passo 0 (sem carga) ao último. Há sempre um passo em λ = 1 (carga aplicada). "Animar" percorre os passos.</td></tr>
     <tr><td>Caixa do λ</td><td>No canto inferior direito: passo, λ, evento e, no último, o motivo do fim. Sai também no SVG/PNG (Exportação › Caixa de λ).</td></tr>
     <tr><td>Fissuras (laranja)</td><td>Barras: traço do lado tracionado. Placas: a faixa inteira, cheia na face inferior e tracejada na superior.</td></tr>
-    <tr><td>Rótulas (vermelho)</td><td>Círculos numerados pela ordem de formação. Vazado = rótula que descarregou.</td></tr>
+    <tr><td>Rótulas (vermelho)</td><td>Círculos numerados pela ordem de formação. Vazado = rótula que descarregou. X preto = capacidade de rotação esgotada (concreto).</td></tr>
     <tr><td>Charneiras (vermelho)</td><td>Traço atravessando a faixa; tracejado = face superior (momento negativo); claro = descarregou.</td></tr>
-    <tr><td>Curva λ × deslocamento</td><td>Do nó de controle: automático (o de maior deslocamento) ou "Escolher no desenho". Clicar num ponto da curva vai ao passo. Pontos vermelhos = rótulas; com P-Δ a linha passa pelos subtrechos e fica curva.</td></tr>
+    <tr><td>Curva λ × deslocamento</td><td>λ no eixo vertical, deslocamento do nó de controle no horizontal (ver abaixo). Clicar num ponto da curva vai ao passo.</td></tr>
     <tr><td>Diagrama no passo</td><td>"Diagrama de esforços no passo" mostra os esforços daquele λ.</td></tr>
   </table>
+  <h3>Nó de controle e a curva λ × deslocamento</h3>
+  <p>O <b>nó de controle</b> é o ponto da estrutura cujo deslocamento vai no eixo horizontal da curva. É o equivalente ao relógio comparador de um ensaio: enquanto a carga sobe, você acompanha quanto aquele ponto anda. Ele aparece no desenho com um <b>alvo verde</b>.</p>
+  <table class="lv">
+    <tr><td>Automático (padrão)</td><td>O nó que mais se desloca no último passo. O deslocamento da curva é a componente na direção desse deslocamento final, em mm.</td></tr>
+    <tr><td>Escolher no desenho</td><td>Clique no botão: o cursor vira mão e o nó mais próximo do cursor ganha um anel laranja. Clique para escolher; <kbd>Esc</kbd> cancela. "Automático" volta ao padrão. A escolha vale para o modelo atual: trocar de modelo volta ao automático.</td></tr>
+  </table>
+  <p><b>Qual nó escolher:</b> o que representa o efeito que você quer mostrar.</p>
+  <ul>
+    <li><b>Pórtico com carga lateral ou P-Δ:</b> um nó do topo; a curva mostra a perda de rigidez lateral.</li>
+    <li><b>Viga:</b> o meio do vão (flecha).</li>
+    <li><b>Laje:</b> o centro, ou o ponto onde as charneiras se cruzam.</li>
+    <li><b>Balanço:</b> a ponta livre.</li>
+  </ul>
+  <p><b>Como ler a curva:</b></p>
+  <ul>
+    <li>A <b>inclinação</b> é a rigidez: reta no começo (elástico), menos inclinada a cada fissura e rótula.</li>
+    <li><b>Patamar</b> (λ para de subir e o deslocamento cresce): mecanismo plástico.</li>
+    <li><b>Curva que deita</b> antes do mecanismo: instabilidade pelo P-Δ.</li>
+    <li>A linha tracejada é a carga aplicada (λ = 1).</li>
+    <li>Pontos: escuros com borda laranja = passos só com fissuras; claros = sem evento (passo 0 e carga aplicada); vermelhos = rótulas ou charneiras; pretos com borda amarela = rotação esgotada; o do passo atual é maior, com borda branca.</li>
+  </ul>
+  <p>Escolher outro nó não muda o cálculo, só o que a curva mostra.</p>
   <p>Perto do colapso das lajes podem aparecer vários passos no mesmo λ, com charneiras descarregando e reabrindo: é o patamar plástico, em que a forma do mecanismo não é única.</p>
 </section>
 
@@ -297,13 +342,40 @@
     <li>Placas pela analogia de grelha, sem elemento de placa; sem limite de membrana (viga-parede e chapa comprimida não têm evento nas etapas) e sem flambagem por cisalhamento de chapa.</li>
     <li>Placas que se encontram fora de um bordo não se ligam.</li>
     <li>Concreto sem interação N–M nas etapas; armadura simplificada pela taxa, em uma face.</li>
+    <li>Capacidade de rotação só nas rótulas de concreto, e só como aviso; no aço não é verificada (nem a compacidade da seção).</li>
+    <li>λ multiplica as cargas digitadas, com materiais característicos e sem coeficientes de ponderação: não é a margem de segurança da norma.</li>
     <li>Vibração só com a massa do peso próprio.</li>
     <li>Etapas com carga proporcional e controle de carga: param no pico.</li>
   </ul>
 </section>
 
+<section id="normas">
+  <h2><span class="n">12</span>Referências normativas</h2>
+  <p class="lead">O que o app usa de cada norma e o que a norma pede a mais. Versões: NBR 6118:2023 e NBR 8800:2024.</p>
+  <h3>NBR 6118:2023 — concreto</h3>
+  <table>
+    <tr><th>Item</th><th>O que diz</th><th>No app</th></tr>
+    <tr><td>8.2.8</td><td>Módulo de elasticidade secante E<sub>cs</sub> a partir do fck.</td><td>Mudar o fck no material recalcula o E.</td></tr>
+    <tr><td>14.6.4.1</td><td>Na análise linear pode-se usar E<sub>cs</sub> e a seção bruta; para flechas é obrigatório considerar fissuração e fluência.</td><td>Deformada e esforços com a seção bruta (ou o fator, com a análise avançada); sem fluência.</td></tr>
+    <tr><td>14.6.4.2</td><td>Redistribuição em pilares e elementos comprimidos só como consequência da redistribuição das vigas ligadas a eles.</td><td>Não verificado: rótulas podem se formar em pilares.</td></tr>
+    <tr><td>14.6.4.3</td><td>Ductilidade em vigas e lajes: <b>x/d ≤ 0,45</b> (fck ≤ 50) e <b>x/d ≤ 0,35</b> (50 &lt; fck ≤ 90). Ao redistribuir M para δ·M: x/d ≤ (δ − 0,44)/1,25 (até C50) ou (δ − 0,56)/1,25; <b>δ ≥ 0,90</b> em estruturas de nós móveis e <b>δ ≥ 0,75</b> nos demais casos. Fora desses limites, só com análise não linear ou plástica e verificação explícita da rotação.</td><td>As etapas são essa análise plástica: o x/d aparece no painel e a rotação é verificada.</td></tr>
+    <tr><td>14.6.4.4</td><td>Análise plástica com rótulas: obrigatório verificar que as rotações não superam a capacidade (Figura 14.7, a/d = 3, fator √((a/d)/3)), em cada combinação; atenção à fissuração das rótulas em serviço.</td><td>Aviso de rotação esgotada.</td></tr>
+    <tr><td>15.7.2</td><td>Esforços globais de 2ª ordem aproximados majorando as ações horizontais por 0,95·γz, válido para γz ≤ 1,3.</td><td>O P-Δ é calculado direto nas etapas; γz não é calculado.</td></tr>
+    <tr><td>15.7.3</td><td>Não linearidade física aproximada para os efeitos <b>globais</b> de 2ª ordem, em estruturas reticuladas com <b>quatro andares ou mais</b>: lajes 0,3·EcIc; vigas 0,4·EcIc (As' ≠ As) ou 0,5·EcIc (As' = As); pilares 0,8·EcIc. Não servem para esforços locais de 2ª ordem; com menos de quatro andares e pilares pouco comprimidos (N<sub>Sd</sub> &lt; 0,1·Ac·fcd), avaliar de forma específica.</td><td>São os valores sugeridos para o "fator de rigidez" (material ou elemento).</td></tr>
+    <tr><td>17.3.1</td><td>Momento de fissuração Mr = α·fct·Ic/yt, com α = 1,2 (T ou duplo T), 1,3 (I ou T invertido), 1,5 (retangular); fct = fctk,inf para formação de fissuras e fct,m para deformação excessiva.</td><td>Usa fctk,inf; α = 1,5 também no círculo (por analogia: a norma não cita), 1,2 no T e 1,3 nas demais.</td></tr>
+  </table>
+  <h3>NBR 8800:2024 — aço</h3>
+  <table>
+    <tr><th>Item</th><th>O que diz</th><th>No app</th></tr>
+    <tr><td>4.10.2.2</td><td>Análise global plástica só com <b>seções compactas</b> (5.1.2.1), com capacidade de rotação das seções e das ligações para formar as rótulas e redistribuir; a estabilidade deve ser verificada nessa condição.</td><td>Rótulas em Mp = Z·fy com interação N–M; compacidade e rotação do aço não são verificadas.</td></tr>
+    <tr><td>4.10.7.1.2</td><td>Estruturas de média deslocabilidade: rigidezes à flexão e axial reduzidas a 80% (pilares mistos: 64%).</td><td>É o "fator no E" de 0,8 do material aço.</td></tr>
+    <tr><td>4.10.7.1.4 e 4.10.7.2</td><td>Imperfeições geométricas iniciais somadas às combinações últimas.</td><td>Sem imperfeição automática: aplicar como carga horizontal equivalente.</td></tr>
+    <tr><td>4.11.2</td><td>Vigas contínuas: análise rígido-plástica recomendada, ou elástica sem redistribuição.</td><td>A viga de aço biengastada do exemplo mostra o mecanismo plástico.</td></tr>
+  </table>
+</section>
+
 <section id="roteiros">
-  <h2><span class="n">12</span>Roteiros de aula</h2>
+  <h2><span class="n">13</span>Roteiros de aula</h2>
   <p>Todos partem dos exemplos (menu "Exemplos…"). Os exemplos abrem em Geometria; escolha a análise nos botões do desenho.</p>
   <h3>Vínculos e deformada</h3>
   <p><b>Biapoiada × biengastada × balanço</b> e <b>Balanço: engaste rígido × elástico</b>, em Deformada e Esforços (My). Mostre como o vínculo muda a forma e os momentos.</p>
@@ -322,7 +394,7 @@
 </section>
 
 <section id="atalhos">
-  <h2><span class="n">13</span>Atalhos</h2>
+  <h2><span class="n">14</span>Atalhos</h2>
   <table>
     <tr><th>Tecla</th><th>Ação</th></tr>
     <tr><td><kbd>Esc</kbd></td><td>Cancela o desenho em curso, fecha janelas e volta para Selecionar</td></tr>

@@ -32,6 +32,8 @@
   #busy .pb{display:flex;align-items:center;gap:8px;background:#ffffffee;padding:5px 9px;border:1px solid #e5e7eb;border-radius:6px;color:#374151;box-shadow:0 1px 3px #0000001a;}
   #busy .pbt{width:140px;height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden;}
   #busy #pbBar{height:100%;background:#0d9488;width:0;}
+  #busy #pbBar.ind{width:35%;animation:pbInd 1.1s ease-in-out infinite alternate;}
+  @keyframes pbInd{from{margin-left:0}to{margin-left:65%}}
   #busy .pbstop{margin:6px 0 0 auto;height:28px;color:#b91c1c;}
   #busy .pbstop:hover{background:#fef2f2;border-color:#fca5a5;}
   #stepInfo{position:absolute;right:10px;bottom:50px;z-index:4;background:#ffffffee;border:1px solid #e5e7eb;border-radius:4px;padding:6px 10px;color:#111827;font-size:12px;pointer-events:none;display:none;max-width:min(440px,75%);}
@@ -327,7 +329,7 @@
 
 <script>
 'use strict';
-const VERSION='2.0';                     // mostrada no cabeçalho e no título; subir a cada publicação
+const VERSION='2.1';                     // mostrada no cabeçalho e no título; subir a cada publicação
 const $=id=>document.getElementById(id);
 document.title='ST Diagram v'+VERSION;$('ver').textContent='v'+VERSION;
 const C30=Math.cos(Math.PI/6);
@@ -926,7 +928,7 @@ function progressBar(v){
   const b=$('busy');if(!v){b.innerHTML='';b.style.display='none';return;}
   if(!$('pbFase')){b.innerHTML=`<div class="pb"><span id="pbFase"></span><div class="pbt"><div id="pbBar"></div></div></div><button class="cbtn solo pbstop" id="pbStop" title="Para o cálculo; nas etapas, guarda o que já foi calculado">■ Parar</button>`;
     $('pbStop').addEventListener('click',()=>{stopReq=true;$('pbStop').disabled=true;$('pbStop').textContent='Parando…';});}
-  b.style.display='';$('pbFase').textContent=v.fase+'…';$('pbBar').style.width=Math.round(100*Math.min(1,v.p||0))+'%';
+  b.style.display='block';$('pbFase').textContent=v.fase+'…';const pb=$('pbBar');if(v.p==null){pb.classList.add('ind');pb.style.width='';}else{pb.classList.remove('ind');pb.style.width=Math.round(100*Math.min(1,v.p))+'%';}   // etapas: não dá para saber quantos passos faltam
 }
 // Roda o cálculo da análise em fatias, devolvendo a tela entre elas; ao terminar, redesenha.
 function runJob(kind){
@@ -984,8 +986,21 @@ function fctkInf(fck){return 0.7*0.3*Math.pow(fck,2/3)*1e6;}
 function concCap(m,rho,A,I,H,yt,alpha){
   const fy=(m.fyk||500)*1e6,fc=0.85*m.fck*1e6,B=A/H,d=0.9*H,As=rho*B*d,a=Math.min(d,As*fy/(fc*B));
   const Mp=As*fy*(d-a/2),Mr=alpha*fctkInf(m.fck)*I/yt;
-  return{Mr,Mp:Math.max(Mp,Mr),fragil:Mp<Mr};
+  const fck=m.fck,lb=fck<=50?0.8:0.8-(fck-50)/400,ac=fck<=50?0.85:0.85*(1-(fck-50)/200);
+  const xd=rho*((m.fyk||500)/1.15)/(ac*(fck/1.4)*lb);                  // x/d no ELU: ρ·fyd / (αc·fcd·λ)
+  return{Mr,Mp:Math.max(Mp,Mr),fragil:Mp<Mr,xd,d,fck,fyk:m.fyk||500};
 }
+// Capacidade de rotação plástica das rótulas de concreto: NBR 6118:2023, 14.6.4.4, Figura 14.7. Pontos tirados
+// dos vetores da figura no PDF (início, pico, fim em x/d; θpl em mrad), para a/d = 3; outras relações × √((a/d)/3).
+// Entre C50 e C90 interpola linearmente (como a norma permite); CA-60 se fyk ≥ 600.
+const ROT147={c50:{s:[0.038,17.0],p:[0.095,31.0],e:[0.45,5.1]},c90:{s:[0.038,17.6],p:[0.076,29.5],e:[0.45,3.2]},
+  c50s60:{s:[0.038,10.4],p:[0.138,21.0],e:[0.45,4.6]},c90s60:{s:[0.038,10.4],p:[0.110,19.7],e:[0.45,2.7]}};
+function rot147(c,xd){const{s,p,e}=c;if(xd<=s[0])return s[1];if(xd<=p[0])return s[1]+(p[1]-s[1])*(xd-s[0])/(p[0]-s[0]);
+  return Math.max(0,p[1]+(e[1]-p[1])*(xd-p[0])/(e[0]-p[0]));}            // acima de 0,45 prolonga a reta até zero
+// θpl,adm em rad; ad = a/d da seção (a = M/V); limitado a a/d ≤ 12 (decisão do app: sem cortante a raiz cresceria sem fim)
+function thetaAdm(fck,fyk,xd,ad){const s60=(fyk||500)>=600,lo=ROT147[s60?'c50s60':'c50'],hi=ROT147[s60?'c90s60':'c90'];
+  const t=Math.min(1,Math.max(0,(fck-50)/40)),th=rot147(lo,xd)*(1-t)+rot147(hi,xd)*t;
+  return th/1000*Math.sqrt(Math.min(12,Math.max(0.5,ad))/3);}
 // Capacidades da seção de uma barra: w = flexão em torno do y local (My, usa Iw), v = em torno do z local (Mz)
 function barCap(o){
   const m=matOf(o.mat),sc=secOf(o),sp=secProps(sc);
@@ -1092,7 +1107,7 @@ function* stepsGen(){
   const uEl=k=>{const u=locU(fe.els[k],D),h=hr.get(k);if(h)for(const d in h)if(S[k].rel.includes(+d))u[+d]=h[d];return u;};
   const mv=(G,u)=>{const o=new Float64Array(12);for(let i=0;i<12;i++){let t=0;for(let j=0;j<12;j++)t+=G[i*12+j]*u[j];o[i]=t;}return o;};
   // descarga: pend = descargas que entram no próximo passo; travadas/noLock valem só no λ atual (evita trava e reabre sem fim)
-  const pend=[],travadas=new Set(),noLock=new Set(),numOf=new Map();let lamNL=-1;
+  const pend=[],travadas=new Set(),noLock=new Set(),numOf=new Map(),esg=new Set();let lamNL=-1,lamEsg=null;
   const hkOf=(k,pl,end)=>{const pk=pm.get(k*2+end);return pl+':'+Math.min(k*2+end,pk===undefined?Infinity:pk);};
   const snap=(evs,tipo)=>{evs=pend.splice(0).concat(evs);const ov={};for(const[k,v]of hr)ov[k]=Object.assign({},v);
     const F=new Float32Array(ne*12);Fe.forEach((f,k)=>F.set(f,k*12));
@@ -1102,8 +1117,11 @@ function* stepsGen(){
   const pathPt=k=>{const U=new Float32Array(fe.nodes.length*3);for(let i=0;i<fe.nodes.length;i++)for(let d=0;d<3;d++)U[i*3+d]=D[i*6+d];path.push({lam,U,k});};
   snap([],'zero');                                                    // passo 0: sem carga
   let parado=false;
+  // progresso em blocos de 30 iterações: a barra enche até 30; se não bastar, recomeça a conta até 60, 90…
+  const prog=()=>{const alvo=30*Math.ceil((it+1)/30);
+    return{fase:`Passo ${steps.length} · λ = ${fmtNum(lam)} · iteração ${it+1} de ${alvo}`+(alvo>30?` (${alvo-30} não bastaram, continuando)`:''),p:(it+1)/alvo};};
   for(;it<MAXEV;it++){
-    yield{fase:`Passo ${steps.length} · λ = ${fmtNum(lam)}`,p:it/MAXEV};
+    yield prog();
     if(stopReq){parado=true;break;}
     // rigidez tangente do trecho: inércias fissuradas e extremidades liberadas
     const kk=new Array(ne),kf=new Array(ne),fqc=new Array(ne),Gk=pd?new Array(ne):null,Ke0=pd?new Array(ne):null;
@@ -1117,7 +1135,7 @@ function* stepsGen(){
     const F=Float64Array.from(F0);
     fe.els.forEach((e,k)=>{if(!S[k].rel.length||!fq0[k])return;const R=[e.ex,e.ey,e.ez],q=edofs(fe,e);
       for(let a=0;a<4;a++)for(let c=0;c<3;c++){const g=q[a*3+c];if(g<0)continue;let s=0;for(let r=0;r<3;r++)s+=R[r][c]*(fqc[k][a*3+r]-fq0[k][a*3+r]);F[g]+=s;}});
-    const cg=K.cholGen();let r;while(!(r=cg.next()).done)yield{fase:`Passo ${steps.length} · λ = ${fmtNum(lam)}`,p:it/MAXEV};
+    const cg=K.cholGen();let r;while(!(r=cg.next()).done)yield prog();
     if(r.value.fail!==undefined){if(pd)instab=true;else colapso=true;break;}
     // P-Δ: parcela Kg(Ṅ)·u como carga, com Ṅ iterado até parar de mudar
     const gk=pd?new Array(ne):null,gc=pd?new Array(ne):null;let u1,D1;
@@ -1200,6 +1218,14 @@ function* stepsGen(){
           t=Math.min(t,johansen(mp,sectionForce(m0,x,cm)/sw,sectionForce(m1,x,cm)/sw,mpy,my0,my1,T0,T1));}
         if(t<Infinity)cand.push({k,tipo:'tor',t});}
     });
+    // rotação plástica esgotada (concreto): θp = giro da extremidade − giro do nó, contra θpl,adm(x/d, a/d)
+    for(const[k,t]of th1){const c=caps[k];if(!c||!c.conc)continue;const s=S[k],e=fe.els[k],ul=locU(e,D),h=hr.get(k);
+      for(const dof of s.rel){const pl=dof===4||dof===10?'w':dof===5||dof===11?'v':null;if(!pl||!c[pl])continue;
+        const end=dof>=6?1:0,key=hkOf(k,pl,end);if(esg.has(key))continue;
+        const cp=c[pl],Mv=Fe[k][dof],Vv=Fe[k][pl==='w'?(end?8:2):(end?7:1)],ad=Math.abs(Vv)>1e-9?Math.abs(Mv/Vv)/cp.d:12;
+        const adm=thetaAdm(cp.fck,cp.fyk,cp.xd,ad),p0=h[dof]-ul[dof],p1=t[dof]-u1l[k][dof];
+        let tt=Infinity;if(Math.abs(p0)>=adm)tt=0;else if(Math.abs(p1)>1e-30&&(p0===0||Math.sign(p1)===Math.sign(p0)))tt=(adm-Math.abs(p0))/Math.abs(p1);
+        if(tt<Infinity)cand.push({k,pl,end,tipo:'rotesg',t:tt,adm});}}
     let best=Infinity;for(const c of cand)if(c.t<best)best=c.t;
     if(pd){let dn=0;for(let i=0;i<fe.nodes.length;i++)dn=Math.max(dn,Math.hypot(D[i*6],D[i*6+1],D[i*6+2]));
       let cap=sRate>0?0.04/sRate:Infinity;
@@ -1223,6 +1249,8 @@ function* stepsGen(){
         const hk=hkOf(c.k,c.pl,c.end);if(numOf.has(hk)){ev.re=true;if(e.vis==='bar')ev.num=numOf.get(hk);}else{if(e.vis==='bar')ev.num=++nHinge;numOf.set(hk,ev.num||0);}
         evs.push(ev);
         if(e.vis==='mesh'&&!s.done.has('t')){s.done.add('t');s.rel.push(9);}}   // Johansen: na charneira mxy → 0
+      else if(c.tipo==='rotesg'){const key=hkOf(c.k,c.pl,c.end);if(esg.has(key))continue;esg.add(key);if(lamEsg==null)lamEsg=lam;
+        const ev={k:c.k,pl:c.pl,end:c.end,tipo:'rotesg',adm:c.adm};if(e.vis==='bar')ev.num=numOf.get(key);evs.push(ev);}
       else if(c.tipo==='tor'){if(s.done.has('t'))continue;s.done.add('t');s.rel.push(9);evs.push({k:c.k,tipo:'tor'});}
       else{if(axObj.has(e.obj))continue;axObj.add(e.obj);s.rel.push(6);const h=hr.get(c.k)||{};if(h[6]==null)h[6]=locU(e,D)[6];hr.set(c.k,h);
         if(travadas.has(c.k*12+6))noLock.add(c.k*12+6);
@@ -1248,7 +1276,8 @@ function* stepsGen(){
   if(colapso){fim='Mecanismo formado: colapso em λ = '+fmtNum(lam)+'.';if(steps.length)steps[steps.length-1].colapso=true;}
   if(steps.length<2){RES.ps={msg:fim||'Nenhum evento'};return RES.ps;}
   let maxD=0;for(const st of steps)for(let i=0;i<fe.nodes.length;i++)maxD=Math.max(maxD,Math.hypot(st.D[i*6],st.D[i*6+1],st.D[i*6+2]));
-  RES.ps={steps,events,fim,colapso,instab,maxD,q0,caps,path,pd};
+  if(lamEsg!=null)fim+=' Capacidade de rotação esgotada pela primeira vez em λ = '+fmtNum(lamEsg)+' (NBR 6118, 14.6.4.4).';
+  RES.ps={steps,events,fim,colapso,instab,maxD,q0,caps,path,pd,lamEsg};
   return RES.ps;
 }
 // Esforços de um passo no formato de memberForces (para o diagrama)
@@ -1261,8 +1290,10 @@ function stepForces(k){
 }
 function listaNum(a){return a.length<2?String(a[0]):a.slice(0,-1).join(', ')+' e '+a[a.length-1];}
 function stepDesc(r,k){
-  const st=r.steps[k],fb=new Set(),rot=[],reab=[],ax=[],drot=new Set(),dax=new Set();let fp=0,ch=0,chr=0,nt=0,dch=0;
+  const st=r.steps[k],fb=new Set(),rot=[],reab=[],ax=[],drot=new Set(),dax=new Set(),erot=[];let fp=0,ch=0,chr=0,nt=0,dch=0,ech=0;
+  for(const ev of st.ev)if(ev.tipo==='rotesg'){if(FE.els[ev.k].vis==='bar')erot.push(ev.num);else ech++;}
   for(const ev of st.ev){const e=FE.els[ev.k];if(ev.tipo==='fis'){if(e.vis==='bar')fb.add(e.obj);else fp++;}else if(ev.tipo==='tor')nt++;else if(ev.tipo==='ax')ax.push(ev.num);
+    else if(ev.tipo==='rotesg')continue;
     else if(ev.tipo==='desc'){if(ev.dof===6)dax.add(ev.num);else if(e.vis==='bar')drot.add(ev.num);else dch++;}
     else if(e.vis==='bar')(ev.re?reab:rot).push(ev.num);else if(ev.re)chr++;else ch++;}
   const out=[],sn=a=>[...a].sort((x,y)=>x-y);
@@ -1282,6 +1313,8 @@ function stepDesc(r,k){
     if(nov)out.push('primeira fissura em '+nov+(nov>1?' barras':' barra'));if(fb.size>nov)out.push('fissuras avançam em '+(fb.size-nov)+(fb.size-nov>1?' barras':' barra'));}
   if(fp)out.push('fissura em '+fp+(fp>1?' faixas':' faixa')+' de placa');
   if(st.colapso)out.push('mecanismo');
+  if(erot.length)out.push('rotação esgotada na '+(erot.length>1?'s rótulas ':'rótula ')+listaNum(erot));
+  if(ech)out.push('rotação esgotada em '+ech+(ech>1?' charneiras':' charneira'));
   if(st.instab)out.push('instabilidade (P-Δ)');
   return out.join('; ')||'—';
 }
@@ -1292,13 +1325,14 @@ function stepsSvg(T,bb,fe,D,amp,cd){
   const hst=new Map(),hk=ev=>ev.dof===6||ev.tipo==='ax'?'ax'+ev.k:ev.k+'|'+ev.pl+'|'+ev.end;
   for(const ev of r.events){if(ev.step>cd.step)break;if(ev.tipo==='fis'){const c=crk.get(ev.k)||{};c[ev.pl]=1;crk.set(ev.k,c);}
     else if(ev.tipo==='rot'||ev.tipo==='ax'){const key=hk(ev),o=hst.get(key);if(o)o.open=true;else hst.set(key,{ev,open:true});}
-    else if(ev.tipo==='desc'&&ev.dof!==9){const o=hst.get(hk(ev));if(o)o.open=false;}}
-  for(const o of hst.values()){o.ev.open=o.open;hin.push(o.ev);}
+    else if(ev.tipo==='desc'&&ev.dof!==9){const o=hst.get(hk(ev));if(o)o.open=false;}
+    else if(ev.tipo==='rotesg'){const o=hst.get(hk(ev));if(o)o.esg=true;}}
+  for(const o of hst.values()){o.ev.open=o.open;o.ev.esgv=!!o.esg;hin.push(o.ev);}
   const P=p=>{const a=proj(p,T);bb.add(a[0],a[1]);return a;},path=pts=>pts.map((p,i)=>{const a=P(p);return(i?'L':'M')+f1(a[0])+','+f1(a[1]);}).join('');
   const up=n=>Math.abs(n[2])>0.5?[0,0,1]:n;                         // face "de cima" da placa
   const dirOf=(e,pl)=>pl==='w'?e.ez:scl(e.ey,-1),compOf=pl=>pl==='w'?'My':'Mz';
   const vis=e=>visD(e.obj);
-  let tk='',sl='',sd='',yl='',yd='',yx='',ax='',axx='',hc='',hx='',ht='';
+  let tk='',sl='',sd='',yl='',yd='',yx='',ax='',axx='',hc='',hx='',ht='',ex='';
   for(const[k,c]of crk){const e=fe.els[k];if(!vis(e))continue;const pts=elCurve(fe,e,D,amp,4,cd.ov[k]);
     for(const pl in c){const comp=compOf(pl),dir=dirOf(e,pl);
       if(e.vis==='bar'){                                                // traços de fissura no lado tracionado
@@ -1312,10 +1346,12 @@ function stepsSvg(T,bb,fe,D,amp,cd){
     if(ev.tipo==='ax'){const pts=elCurve(fe,e,D,amp,4,cd.ov[ev.k]);if(ev.open)ax+=path(pts);else axx+=path(pts);const m=proj(pts[2],T);circ(m[0],m[1]);ht+=`<text x="${f1(m[0]+6)}" y="${f1(m[1]-6)}">${ev.num}</text>`;}
     else if(e.vis==='bar'){const pp=elCurve(fe,e,D,amp,6,cd.ov[ev.k]).map(p=>proj(p,T)),n=pp.length;
       const a=ev.end?pp[n-1]:pp[0],b=ev.end?pp[n-2]:pp[1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,o=Math.min(7,l*0.45),x=a[0]+(b[0]-a[0])/l*o,y=a[1]+(b[1]-a[1])/l*o;
-      bb.add(x,y);circ(x,y);ht+=`<text x="${f1(x+6)}" y="${f1(y-6)}">${ev.num}</text>`;}
+      bb.add(x,y);circ(x,y);ht+=`<text x="${f1(x+6)}" y="${f1(y-6)}">${ev.num}</text>`;
+      if(ev.esgv)ex+=`M${f1(x-5.5)},${f1(y-5.5)}L${f1(x+5.5)},${f1(y+5.5)}M${f1(x-5.5)},${f1(y+5.5)}L${f1(x+5.5)},${f1(y-5.5)}`;}
     else{                                                               // charneira: traço atravessando a faixa no nó
       const g=fe.plates[e.obj].g,nd=ev.end?e.j:e.i,c0=addv(fe.nodes[nd].p,scl([D[nd*6],D[nd*6+1],D[nd*6+2]],amp));
       const pr=cross(g.n,e.ex),pn=norm(pr)||1,h=scl(pr,e.sw/2/pn),Mx=sectionForce(ef[ev.k],ev.end?e.L:0,compOf(ev.pl));
+      if(ev.esgv){const a=P(c0);ex+=`M${f1(a[0]-4)},${f1(a[1]-4)}L${f1(a[0]+4)},${f1(a[1]+4)}M${f1(a[0]-4)},${f1(a[1]+4)}L${f1(a[0]+4)},${f1(a[1]-4)}`;}
       const d=path([sub(c0,h),addv(c0,h)]);if(!ev.open)yx+=d;else if(dot(dirOf(e,ev.pl),up(g.n))*Mx>0)yd+=d;else yl+=d;}}
   let out='';
   if(sl)out+=`<path d="${sl}" fill="none" stroke="#f97316" stroke-width="1.1" stroke-opacity="0.85"/>`;
@@ -1328,6 +1364,7 @@ function stepsSvg(T,bb,fe,D,amp,cd){
   if(axx)out+=`<path d="${axx}" fill="none" stroke="#dc2626" stroke-width="7" stroke-opacity="0.12" stroke-linecap="round"/>`;
   if(hc)out+=`<g fill="#dc2626" stroke="#fff" stroke-width="1.2">${hc}</g>`;
   if(hx)out+=`<g fill="#fff" stroke="#dc2626" stroke-width="1.6">${hx}</g>`;                     // rótula travada de novo: vazada
+  if(ex)out+=`<path d="${ex}" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round"/>`;   // rotação esgotada
   if(ht)out+=`<g font-family="JetBrains Mono,Consolas,monospace" font-size="10.5" font-weight="600" fill="#b91c1c">${ht}</g>`;
   return out;
 }
@@ -1360,8 +1397,8 @@ function curveSvg(r,k){
   s+=`<line x1="${ml}" y1="${f1(Y(1))}" x2="${W-mr}" y2="${f1(Y(1))}" stroke="#e5e7eb" stroke-dasharray="4 3"/><text x="${W-mr-2}" y="${f1(Y(1)-3)}" fill="#e5e7eb" text-anchor="end">carga aplicada</text>`;
   s+=`<text x="${f1((ml+W-mr)/2)}" y="${H-4}" fill="#9ca3af" text-anchor="middle">deslocamento do nó de controle (mm)</text><text x="10" y="${f1((mt+H-mb)/2)}" fill="#9ca3af" text-anchor="middle" transform="rotate(-90 10 ${f1((mt+H-mb)/2)})">λ</text>`;
   s+=`<polyline points="${line.map(p=>f1(X(p[0]))+','+f1(Y(p[1]))).join(' ')}" fill="none" stroke="#2dd4bf" stroke-width="1.6" stroke-linejoin="round"/>`;
-  for(const[x,y,j]of pts){if(j===null)continue;const ev=r.steps[j].ev,rot=ev.some(e=>e.tipo!=='fis'),cur=j===k;
-    s+=`<circle data-k="${j}" cx="${f1(X(x))}" cy="${f1(Y(y))}" r="${cur?5:3.2}" fill="${rot?'#f87171':ev.length?'#2b2b2b':'#e5e7eb'}" stroke="${cur?'#ffffff':rot?'#f87171':'#fdba74'}" stroke-width="${cur?2:1.3}" style="cursor:pointer"/>`;}
+  for(const[x,y,j]of pts){if(j===null)continue;const ev=r.steps[j].ev,rot=ev.some(e=>e.tipo!=='fis'),esgP=ev.some(e=>e.tipo==='rotesg'),cur=j===k;
+    s+=`<circle data-k="${j}" cx="${f1(X(x))}" cy="${f1(Y(y))}" r="${cur?5:3.2}" fill="${esgP?'#111827':rot?'#f87171':ev.length?'#2b2b2b':'#e5e7eb'}" stroke="${cur?'#ffffff':esgP?'#fbbf24':rot?'#f87171':'#fdba74'}" stroke-width="${cur?2:1.3}" style="cursor:pointer"/>`;}
   $('oCtrlN').textContent=fmtP(FE.nodes[i].p)+(ctrlP?'':' · automático');
   return s+'</svg>';
 }
@@ -1380,6 +1417,18 @@ function stepInfoUI(k){
   if(k===n-1&&r.fim)rows.push(['Fim',r.fim]);
   b.innerHTML='<table>'+rows.map(([a,v])=>`<tr><td>${a}</td><td>${esc(v)}</td></tr>`).join('')+'</table>';b.style.display='block';
 }
+// nó de controle no desenho (alvo verde) e, durante a escolha, o nó sob o cursor (anel laranja)
+let ctrlHover=-1;
+function nodeScreen(i){const{D,amp}=lastDraw||{};const nd=FE.nodes[i];return proj(D?addv(nd.p,scl([D[i*6],D[i*6+1],D[i*6+2]],amp)):nd.p,view);}
+function ctrlMarks(){
+  if(opt.analysis!=='passos'||!FE||!lastDraw)return'';const r=RES.ps;let s='';
+  if(r&&r.steps){const i=ctrlNode(r),a=nodeScreen(i),x=f1(a[0]),y=f1(a[1]);
+    s+=`<g stroke="#0d9488" stroke-width="1.8" fill="none"><circle cx="${x}" cy="${y}" r="7"/><path d="M${f1(a[0]-11)},${y}h6M${f1(a[0]+5)},${y}h6M${x},${f1(a[1]-11)}v6M${x},${f1(a[1]+5)}v6"/></g>`;}
+  if(pickCtrl&&ctrlHover>=0){const a=nodeScreen(ctrlHover);s+=`<circle cx="${f1(a[0])}" cy="${f1(a[1])}" r="9" fill="#f9731633" stroke="#f97316" stroke-width="2"/>`;}
+  return s;
+}
+function setPickCtrl(on){pickCtrl=on;ctrlHover=-1;$('bCtrl').classList.toggle('on',on);sv.style.cursor=on?'pointer':'crosshair';
+  $('stHint').textContent=on?'Clique num nó para usá-lo como nó de controle da curva · Esc cancela':(TOOL_HINT[tool]||'');drawOver();}
 // nó mais próximo do clique, na posição desenhada (deformada do passo)
 function nearestNode(mx,my){
   if(!FE||!lastDraw)return -1;const{D,amp}=lastDraw;let b=400,bi=-1;
@@ -2032,7 +2081,8 @@ function drawOver(){
   }
   if(pend){const a=proj(pend,view);s+=`<circle cx="${f1(a[0])}" cy="${f1(a[1])}" r="4" fill="${COL.sel}"/>`;}
   if(hover&&needsPoint()){const a=proj(hover,view);s+=`<circle cx="${f1(a[0])}" cy="${f1(a[1])}" r="6" fill="none" stroke="${COL.sel}" stroke-width="1.6"/>`;}
-  if(hoverObj&&(tool==='qBar'||tool==='p'||tool==='select')&&!isSel(hoverObj)){const o=obj(hoverObj);if(o)s+=selSvg(o,0.45);}
+  if(hoverObj&&(tool==='qBar'||tool==='p'||tool==='select')&&!pickCtrl&&!isSel(hoverObj)){const o=obj(hoverObj);if(o)s+=selSvg(o,0.45);}
+  s+=ctrlMarks();
   gO.innerHTML=s;
 }
 function selSvg(o,op){
@@ -2080,6 +2130,7 @@ function mpos(e){const r=sv.getBoundingClientRect();return[e.clientX-r.left,e.cl
 sv.addEventListener('mousemove',e=>{
   const[mx,my]=mpos(e);
   if(panning){view.px=e.clientX-panStart[0];view.py=e.clientY-panStart[1];draw();return;}
+  if(pickCtrl){const i=nearestNode(mx,my);if(i!==ctrlHover){ctrlHover=i;drawOver();}return;}
   hover=needsPoint()?((tool==='F'||tool==='sup')?nearestSnapPt(mx,my):nearestPlanePt(mx,my)):null;
   hoverObj=tool==='qBar'?pickAt(mx,my,o=>o.kind==='bar'):tool==='p'?pickAt(mx,my,o=>o.kind==='plate'):tool==='select'?pickAt(mx,my):null;
   $('stPos').textContent=hover?`X ${hover[0].toFixed(2)}  Y ${hover[1].toFixed(2)}  Z ${hover[2].toFixed(2)}`:'';
@@ -2089,7 +2140,7 @@ sv.addEventListener('mousedown',e=>{
   if(e.button===1||(e.button===0&&spaceDown)){e.preventDefault();panning=true;panStart=[e.clientX-view.px,e.clientY-view.py];sv.style.cursor='grabbing';return;}
   if(e.button!==0)return;
   const[mx,my]=mpos(e);
-  if(pickCtrl){pickCtrl=false;$('bCtrl').classList.remove('on');const i=nearestNode(mx,my);if(i>=0)ctrlP=FE.nodes[i].p.slice();draw();return;}
+  if(pickCtrl){const i=nearestNode(mx,my);if(i>=0)ctrlP=FE.nodes[i].p.slice();setPickCtrl(false);draw();return;}
   if(tool==='select'){
     const id=pickAt(mx,my),ctrl=e.ctrlKey||e.metaKey;syncSel();
     if(ctrl&&sel&&id){
@@ -2142,6 +2193,7 @@ document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||(e.shiftKey&&e.key.toLowerCase()==='z'))){e.preventDefault();redo();return;}
   if(typing)return;
   if(e.key==='Enter'&&tool==='plate'&&polyPts.length>=3){closePlate();return;}
+  if(e.key==='Escape'&&pickCtrl){setPickCtrl(false);return;}
   if(e.key==='Escape'&&!$('avModal').hidden){avClose();return;}
   if(e.key==='Escape'&&!$('dGrade').hidden){$('dGrade').hidden=true;$('bGrade').classList.remove('on');return;}
   if(e.key==='Escape'&&!$('matWin').hidden){$('matWin').hidden=true;return;}
@@ -2217,7 +2269,8 @@ function showProps(){
     const sp=secProps(sc),g=(v,k)=>fmtNum(v*k);
     h+=info('A',g(sp.A,1e4)+' cm²')+info('Iy',g(sp.Iw,1e8)+' cm⁴')+info('Iz',g(sp.Iv,1e8)+' cm⁴')+info('J',g(sp.J,1e8)+' cm⁴')+info('Zy (plástico)',g(sp.Zw,1e6)+' cm³')+info('Zz (plástico)',g(sp.Zv,1e6)+' cm³');
     if(M.avancado){const c=barCap(isTool?Object.assign({},T,{sec:sc}):T),kn=v=>fmtNum(v/1e3)+' kN·m';
-      if(c.conc)h+=info('Mr,y (fissura)',kn(c.w.Mr))+info('Mp,y (rótula)',kn(c.w.Mp))+info('Mr,z (fissura)',kn(c.v.Mr))+info('Mp,z (rótula)',kn(c.v.Mp));
+      if(c.conc)h+=info('Mr,y (fissura)',kn(c.w.Mr))+info('Mp,y (rótula)',kn(c.w.Mp))+info('Mr,z (fissura)',kn(c.v.Mr))+info('Mp,z (rótula)',kn(c.v.Mp))
+        +info('x/d no ELU',fmtNum(c.w.xd))+info('θpl,adm (a/d = 3)',fmtNum(thetaAdm(c.w.fck,c.w.fyk,c.w.xd,3)*1000)+' mrad');
       else h+=info('Mp,y (rótula)',kn(c.w.Mp))+info('Mp,z (rótula)',kn(c.v.Mp))+info('Np (escoamento)',fmtNum(c.Np/1e3)+' kN');
       if(c.conc&&(c.w.fragil||c.v.fragil))h+='<div class="hint" style="color:#fbbf24">Taxa abaixo da mínima: a seção rompe ao fissurar (Mp tomado igual a Mr).</div>';}
     h+='<div class="hint">Eixos locais: z (altura) para cima nas vigas e na direção X nos pilares; y é a largura. Iy e Zy: flexão no plano xz. Fator vazio = o do material; só vale com a análise avançada ligada.</div>';
@@ -2226,7 +2279,7 @@ function showProps(){
     h+=field('Espessura (m)',num('pt',T.t,0.01))+field('Material',selOpts('pmat',matOpts(),T.mat)+matBtn)+field('Fator de rigidez',fatInput(T));
     if(cc)h+=field('Taxa de armadura (%)',taxaInput(T));
     if(M.avancado){const t=+T.t||0.1,kn=v=>fmtNum(v/1e3)+' kN·m/m';
-      if(cc){const c=concCap(m,taxaOf(T,true),t,t**3/12,t,t/2,1.5);h+=info('mr (fissura)',kn(c.Mr))+info('mp (charneira)',kn(c.Mp));}
+      if(cc){const c=concCap(m,taxaOf(T,true),t,t**3/12,t,t/2,1.5);h+=info('mr (fissura)',kn(c.Mr))+info('mp (charneira)',kn(c.Mp))+info('x/d no ELU',fmtNum(c.xd))+info('θpl,adm (a/d = 3)',fmtNum(thetaAdm(c.fck,c.fyk,c.xd,3)*1000)+' mrad');}
       else h+=info('mp (charneira)',kn(m.fy*1e6*t*t/4));}
     h+='<div class="hint">Fator e taxa vazios = os do material; só valem com a análise avançada ligada.</div>';}
   if(kind==='sup'||kind==='supL'){const d=supD(T);h+=field('Tipo',selOpts('ptype',supOpts,supTypeOf(d)));
@@ -2352,8 +2405,8 @@ $('bStepDn').addEventListener('click',()=>stepBy(-1));$('bStepUp').addEventListe
 $('oStepNum').addEventListener('change',e=>{const r=RES.ps;if(!r||!r.steps)return;e.target.value=Math.max(0,Math.min(r.steps.length-1,Math.round(+e.target.value)||0));});
 $('oPDiag').addEventListener('change',e=>{opt.pDiag=e.target.checked;esfUI();draw();});
 $('oStepBox').addEventListener('change',e=>{opt.stepBox=e.target.checked;});
-$('bCtrl').addEventListener('click',()=>{pickCtrl=!pickCtrl;$('bCtrl').classList.toggle('on',pickCtrl);});
-$('bCtrlAuto').addEventListener('click',()=>{ctrlP=null;pickCtrl=false;$('bCtrl').classList.remove('on');draw();});
+$('bCtrl').addEventListener('click',()=>setPickCtrl(!pickCtrl));
+$('bCtrlAuto').addEventListener('click',()=>{ctrlP=null;setPickCtrl(false);draw();});
 $('curva').addEventListener('click',e=>{const k=e.target.getAttribute&&e.target.getAttribute('data-k');if(k!=null){opt.step=+k;draw();}});
 $('oEsf').innerHTML=Object.entries(ESF).map(([k,v])=>`<option value="${k}"${k===opt.esforco?' selected':''}>${v.n} [${v.u}]</option>`).join('');
 $('oEsf').addEventListener('change',e=>{opt.esforco=e.target.value;esfBtnsUI();draw();});
@@ -2378,11 +2431,11 @@ $('oLoads').addEventListener('change',e=>{opt.loads=e.target.checked;draw();});
 $('oGridExp').addEventListener('change',e=>{opt.gridExp=e.target.checked;});
 $('oTransp').addEventListener('change',e=>{opt.transp=e.target.checked;});
 $('bFit').addEventListener('click',()=>fit());
-$('bNovo').addEventListener('click',()=>{snapshot();isoOff();M=newModel();sel=null;pend=null;gridUI();changed();showProps();fit();});
+$('bNovo').addEventListener('click',()=>{snapshot();isoOff();ctrlP=null;M=newModel();sel=null;pend=null;gridUI();changed();showProps();fit();});
 $('bUndo').addEventListener('click',undo);$('bRedo').addEventListener('click',redo);
 $('bSalvar').addEventListener('click',()=>download(new Blob([JSON.stringify(M,null,1)],{type:'application/json'}),'modelo.json'));
 $('bAbrir').addEventListener('click',()=>$('fileIn').click());
-$('fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const m=JSON.parse(ev.target.result);if(!m.grid||!m.objs)throw new Error('arquivo sem grade/objetos');snapshot();isoOff();M=m;sel=null;gridUI();changed();showProps();fit();}catch(err){alert('Erro ao abrir: '+err.message);}};r.readAsText(f);e.target.value='';});
+$('fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const m=JSON.parse(ev.target.result);if(!m.grid||!m.objs)throw new Error('arquivo sem grade/objetos');snapshot();isoOff();ctrlP=null;M=m;sel=null;gridUI();changed();showProps();fit();}catch(err){alert('Erro ao abrir: '+err.message);}};r.readAsText(f);e.target.value='';});
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 function fit(){
   const T={z:100,px:0,py:0};const r=renderContent(T,false);const bb=r.bb;
@@ -2602,7 +2655,7 @@ const EXEMPLOS={
     plane={t:'XY',i:1};},
 };
 // análise com que cada exemplo abre
-$('exemplos').addEventListener('change',e=>{const k=e.target.value;if(!k)return;snapshot();isoOff();EXEMPLOS[k]();sel=null;pend=null;polyPts=[];gridUI();changed();showProps();
+$('exemplos').addEventListener('change',e=>{const k=e.target.value;if(!k)return;snapshot();isoOff();ctrlP=null;EXEMPLOS[k]();sel=null;pend=null;polyPts=[];gridUI();changed();showProps();
   const an='modelo';  /* todo exemplo abre na geometria */$('oAnalysis').value=an;opt.analysis=an;opt.mode=1;$('oMode').value='1';$('oMode').disabled=!['flambagem','vibracao'].includes(an);esfUI();
   setVista(opt.vista);fit();e.target.value='';schedule();startAnim();});
 $('bGen').addEventListener('click',()=>{snapshot();gerarPortico(Math.max(1,+$('genNx').value|0),+$('genLx').value,Math.max(0,+$('genNy').value|0),+$('genLy').value,Math.max(1,+$('genNz').value|0),+$('genH').value,$('genBase').value,$('genLajes').checked);
@@ -2610,7 +2663,7 @@ $('bGen').addEventListener('click',()=>{snapshot();gerarPortico(Math.max(1,+$('g
 
 // ================= Início =================
 $('oMode').disabled=true;
-EXEMPLOS.espacial();gridUI();setTool('select');
+EXEMPLOS.portico();gridUI();setTool('select');      // modelo inicial: pórtico plano
 window.addEventListener('load',()=>setTimeout(fit,30));
 </script>
 </body>
