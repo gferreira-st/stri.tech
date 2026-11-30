@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ST Diagram — Guia de utilização</title>
+<style>
+  :root{--bg:#202020;--panel:#2b2b2b;--panel2:#333;--border:#3d3d3d;--accent:#2dd4bf;--text:#f3f4f6;--text2:#9ca3af;--warn:#fbbf24;--red:#f87171;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;scroll-padding-top:16px;}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14.5px;line-height:1.65;}
+  a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+  .wrap{display:flex;max-width:1240px;margin:0 auto;}
+  nav{width:260px;flex:none;position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto;padding:24px 16px 24px 20px;border-right:1px solid var(--border);scrollbar-width:thin;}
+  nav h1{font-family:'JetBrains Mono',Consolas,monospace;font-size:16px;color:var(--accent);letter-spacing:.05em;}
+  nav .sub{color:var(--text2);font-size:12px;margin-bottom:18px;}
+  nav ol{list-style:none;counter-reset:s;}
+  nav li{counter-increment:s;margin:2px 0;}
+  nav li a{display:block;padding:4px 8px;border-radius:5px;color:var(--text2);font-size:13px;}
+  nav li a::before{content:counter(s) '.';display:inline-block;width:22px;color:#6b7280;}
+  nav li a:hover{background:var(--panel);color:var(--text);text-decoration:none;}
+  nav .back{display:block;margin-top:18px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;text-align:center;font-size:13px;}
+  main{flex:1;min-width:0;padding:28px 40px 80px;}
+  section{margin-bottom:44px;}
+  h2{font-size:22px;font-weight:600;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+  h2 .n{color:var(--accent);margin-right:8px;font-family:'JetBrains Mono',Consolas,monospace;font-size:18px;}
+  h3{font-size:15.5px;font-weight:600;color:var(--accent);margin:20px 0 6px;}
+  p{margin:8px 0;}
+  ul,ol.l{margin:6px 0 10px 22px;}li{margin:3px 0;}
+  b{font-weight:600;}
+  table{width:100%;border-collapse:collapse;margin:10px 0 14px;font-size:13.5px;background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+  th,td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--border);vertical-align:top;}
+  th{color:var(--text2);font-weight:600;font-size:12px;letter-spacing:.04em;text-transform:uppercase;background:#262626;}
+  tr:last-child td{border-bottom:none;}
+  td:first-child{white-space:nowrap;}
+  table.lv td:first-child{color:var(--text2);width:200px;white-space:normal;}
+  kbd{font-family:Consolas,monospace;font-size:12px;background:var(--panel2);border:1px solid #4a4a4a;border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--text);}
+  code,.f{font-family:Consolas,'JetBrains Mono',monospace;font-size:13px;background:var(--panel2);padding:1px 5px;border-radius:4px;}
+  .box{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;}
+  .box.warn{border-left-color:var(--warn);}
+  .box.red{border-left-color:var(--red);}
+  .box b:first-child{color:var(--accent);}
+  .box.warn b:first-child{color:var(--warn);}
+  .box.red b:first-child{color:var(--red);}
+  .tag{display:inline-block;font-size:11px;font-weight:600;padding:0 7px;border-radius:9px;border:1px solid;margin-left:4px;vertical-align:1px;}
+  .t-av{color:var(--red);border-color:#f8717180;}
+  .t-ok{color:var(--accent);border-color:#2dd4bf80;}
+  .lead{color:var(--text2);font-size:15px;margin-bottom:10px;}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 14px;}
+  .card h4{font-size:13.5px;margin-bottom:4px;}
+  .card p{font-size:13.5px;color:var(--text2);margin:0;}
+  .ord{counter-reset:o;list-style:none;margin-left:0;}
+  .ord li{counter-increment:o;position:relative;padding-left:30px;margin:6px 0;}
+  .ord li::before{content:counter(o);position:absolute;left:0;top:1px;width:20px;height:20px;border-radius:50%;background:#2dd4bf22;color:var(--accent);font-size:12px;font-weight:600;text-align:center;line-height:20px;}
+  figure{margin:14px 0;background:#fff;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+  figure img{display:block;width:100%;height:auto;max-height:460px;object-fit:contain;background:#fff;padding:8px;}
+  figure.escuro,figure.escuro img{background:var(--panel);}
+  figure.tela img{padding:0;max-height:none;}
+  figcaption{background:var(--panel);color:var(--text2);font-size:12.5px;padding:7px 12px;border-top:1px solid var(--border);}
+  figcaption b{color:var(--text);}
+  .figs{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .figs figure{margin:0;}
+  .figs figure img{height:300px;}
+  @media (max-width:900px){.figs{grid-template-columns:1fr;}.wrap{display:block;}nav{position:static;width:auto;height:auto;border-right:none;border-bottom:1px solid var(--border);}main{padding:20px 16px 60px;}.cols{grid-template-columns:1fr;}td:first-child{white-space:normal;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <h1>ST DIAGRAM</h1>
+  <div class="sub">Guia de utilização · v2.0</div>
+  <ol>
+    <li><a href="#o-que-e">O que é</a></li>
+    <li><a href="#tela">A tela</a></li>
+    <li><a href="#modelo">Montando o modelo</a></li>
+    <li><a href="#materiais">Materiais e seções</a></li>
+    <li><a href="#analises">As análises</a></li>
+    <li><a href="#placas">Placas: a grelha</a></li>
+    <li><a href="#etapas">Etapas de carregamento</a></li>
+    <li><a href="#pdelta">P-Δ e instabilidade</a></li>
+    <li><a href="#ler">Lendo o resultado das etapas</a></li>
+    <li><a href="#visual">Visibilidade e exportação</a></li>
+    <li><a href="#limites">O que o app não faz</a></li>
+    <li><a href="#roteiros">Roteiros de aula</a></li>
+    <li><a href="#atalhos">Atalhos</a></li>
+  </ol>
+  <a class="back" href="stdiagram.html">← Voltar ao ST Diagram</a>
+</nav>
+<main>
+
+<section id="o-que-e">
+  <h2><span class="n">1</span>O que é</h2>
+  <p class="lead">Um app de ilustração de estruturas 3D para treinamento de projetistas. Mostra a <b>forma</b> de como a estrutura trabalha: deformadas, diagramas de esforços, modos de flambagem e de vibração, e a sequência de fissuração e plastificação até o colapso.</p>
+  <p>Ele <b>não é software de dimensionamento</b>. O solver interno é um pórtico espacial linear, e as placas são aproximadas por uma grelha de barras. Os resultados servem para explicar conceitos e comparar situações, não para assinar projeto.</p>
+  <table class="lv">
+    <tr><td>Deformada, flambagem, vibração</td><td>Só a forma. Os valores das cargas definem a proporção entre elas; nenhum número aparece.</td></tr>
+    <tr><td>Diagrama de esforços</td><td>Mostra valores (kN, kN·m), quando você liga "Valores barras" ou "Valores placas".</td></tr>
+    <tr><td>Etapas de carregamento</td><td>Calcula com os materiais: dá o multiplicador de carga λ de cada evento (fissura, rótula, instabilidade).</td></tr>
+  </table>
+  <p>É um arquivo só, sem instalação: abre no navegador, inclusive sem internet. O modelo é salvo e aberto como arquivo <code>.json</code> (botões Salvar e Abrir).</p>
+</section>
+
+<section id="tela">
+  <h2><span class="n">2</span>A tela</h2>
+  <div class="cols">
+    <div class="card"><h4>Barra superior</h4><p>Exemplos, Novo, desfazer/refazer, Abrir, Salvar e exportação (SVG, PNG, GIF). Embaixo, as ferramentas de modelagem.</p></div>
+    <div class="card"><h4>Coluna da esquerda</h4><p>Propriedades do que está selecionado, ou os valores padrão da ferramenta ativa.</p></div>
+    <div class="card"><h4>Desenho</h4><p>Em cima, à esquerda: as análises. Em cima, à direita: plano de trabalho e vista. Embaixo: eixos globais, caixa do λ, Enquadrar e Grade e malha.</p></div>
+    <div class="card"><h4>Coluna da direita</h4><p>Opções da análise escolhida, Visibilidade e Exportação, Avançado (pórtico plano, análise avançada, P-Δ, materiais, gerador de pórtico).</p></div>
+  </div>
+<figure class="tela"><img src="guia/tela.png" alt="" loading="lazy"><figcaption><b>A tela</b>: pórtico de concreto nas etapas de carregamento. Esquerda: propriedades e o botão deste guia. Desenho: análises (em cima, à esquerda), plano e vista (em cima, à direita), eixos, caixa do λ, Enquadrar e Grade e malha. Direita: opções da análise, visibilidade e avançado.</figcaption></figure>
+  <h3>Eixos globais</h3>
+  <p>X e Y horizontais, Z para cima, sistema destro. Na isométrica o X aponta para nordeste e o Y para noroeste. O botãozinho no canto inferior esquerdo do desenho mostra a orientação atual.</p>
+  <h3>Plano de trabalho e vistas</h3>
+  <ul>
+    <li><b>XY, XZ, YZ</b> escolhem o plano onde os cliques caem; a lista ao lado escolhe o nível (XY) ou o eixo (XZ, YZ). <kbd>PgUp</kbd> e <kbd>PgDn</kbd> trocam de nível ou eixo.</li>
+    <li><b>Isométrica</b> mostra o modelo inteiro. <b>Ortogonal</b> mostra a planta do nível ou a elevação do eixo, só com o que toca aquele plano.</li>
+  </ul>
+</section>
+
+<section id="modelo">
+  <h2><span class="n">3</span>Montando o modelo</h2>
+  <ol class="ord">
+    <li><b>Grade e malha</b> (botão no canto inferior direito do desenho): posições dos eixos X e Y e dos níveis Z, separadas por espaço, e o tamanho da malha das placas.</li>
+    <li><b>Plano de trabalho</b>: escolha o plano e o nível onde vai desenhar.</li>
+    <li><b>Barras e placas</b>, depois <b>apoios</b>, depois <b>cargas</b>. Os cliques encaixam nos pontos da grade, das barras e da malha das placas.</li>
+    <li>Escolha uma <b>análise</b> nos botões do canto superior esquerdo do desenho.</li>
+  </ol>
+  <h3>Ferramentas</h3>
+  <table>
+    <tr><th>Ferramenta</th><th>Tecla</th><th>Como usar</th></tr>
+    <tr><td>Selecionar</td><td><kbd>Esc</kbd></td><td>Clique num objeto; <kbd>Ctrl</kbd>+clique soma objetos <b>do mesmo tipo</b>, e o painel edita todos juntos. <kbd>Delete</kbd> apaga.</td></tr>
+    <tr><td>Barra</td><td><kbd>B</kbd></td><td>Clique no ponto inicial e no final.</td></tr>
+    <tr><td>Placa</td><td><kbd>P</kbd></td><td>Clique nos vértices do contorno (qualquer polígono no plano de trabalho) e feche no ponto inicial ou com <kbd>Enter</kbd>.</td></tr>
+    <tr><td>Apoio no nó</td><td><kbd>A</kbd></td><td>Clique num ponto. Apoio no mesmo ponto atualiza o que já existe.</td></tr>
+    <tr><td>Apoio linear</td><td><kbd>L</kbd></td><td>Clique no início e no fim do bordo.</td></tr>
+    <tr><td>Força no nó</td><td><kbd>F</kbd></td><td>Clique num ponto; Fx, Fy, Fz em kN. Dentro de uma placa, a força é repartida na face, sem depender da malha.</td></tr>
+    <tr><td>Carga na barra</td><td><kbd>Q</kbd></td><td>Clique na barra; qx, qy, qz em kN/m, no sistema global ou no local da barra.</td></tr>
+    <tr><td>Carga linear</td><td><kbd>C</kbd></td><td>Clique no início e no fim da linha (por exemplo uma parede sobre a laje).</td></tr>
+    <tr><td>Pressão na placa</td><td><kbd>R</kbd></td><td>Clique na placa; uniforme em kN/m² ou hidrostática (γ e cota do topo do líquido).</td></tr>
+  </table>
+  <h3>Apoios</h3>
+  <p>Cada um dos seis graus de liberdade (Ux, Uy, Uz, Rx, Ry, Rz) pode ser <b>livre</b>, <b>travado</b> ou <b>mola</b> (k em kN/m nas translações, kr em kN·m/rad nas rotações; no apoio linear, por metro). Os tipos prontos são atalhos:</p>
+  <table class="lv">
+    <tr><td>Engaste</td><td>trava tudo</td></tr>
+    <tr><td>Rótula (fixo)</td><td>trava as três translações</td></tr>
+    <tr><td>Apoio móvel</td><td>trava só Uz</td></tr>
+    <tr><td>Guia</td><td>trava Ux e Uy (topo de pilar contraventado)</td></tr>
+    <tr><td>Engaste móvel</td><td>trava Uz e os giros Rx, Ry</td></tr>
+    <tr><td>Mola em Z</td><td>mola vertical (base elástica)</td></tr>
+  </table>
+  <p>O símbolo desenhado em cada plano vertical (XZ e YZ) é o do que está travado nele: engaste, apoio fixo ou móvel, ou mola.</p>
+  <h3>Pórtico plano (XZ)</h3>
+  <p>No cartão Avançado. Trava o deslocamento em Y e os giros fora do plano XZ em todos os nós: o modelo passa a se comportar como pórtico plano, sem modos fora do plano.</p>
+  <h3>Gerador de pórtico</h3>
+  <p>No cartão Avançado: vãos em X e Y, número de pavimentos, pé-direito, base engastada ou rotulada, com ou sem lajes. <b>Substitui o modelo atual.</b></p>
+</section>
+
+<section id="materiais">
+  <h2><span class="n">4</span>Materiais e seções</h2>
+  <h3>Seções das barras</h3>
+  <p>Retângulo, retângulo vazado, círculo, tubo circular, perfil I/H, perfil T, perfil U e genérica (A, I e J digitados). O painel mostra A, Iy, Iz, J e os módulos plásticos Zy e Zz.</p>
+  <p><b>Eixos locais da barra:</b> x vai do nó inicial ao final; z (altura da seção) para cima nas vigas e na direção X global nos pilares; y é a largura. <b>My</b> é a flexão no plano xz local, <b>Mz</b> no plano xy local.</p>
+  <h3>Biblioteca de materiais</h3>
+  <p>Botão <b>Materiais…</b> no cartão Avançado, ou o botão <b>…</b> ao lado do material nas propriedades. Abre uma janela flutuante, que pode ser arrastada pelo título.</p>
+  <table>
+    <tr><th>Campo</th><th>Concreto</th><th>Aço</th></tr>
+    <tr><td>Resistência</td><td>fck (MPa); mudar o fck recalcula o E pela NBR 6118, 8.2.8 (E<sub>cs</sub>)</td><td>fy (MPa)</td></tr>
+    <tr><td>E, ν, ρ</td><td>módulo, Poisson, massa específica</td><td>idem (E = 200 GPa)</td></tr>
+    <tr><td>Fator de rigidez</td><td>multiplica a <b>inércia</b> (ex.: 0,4 vigas, 0,8 pilares, 0,3 lajes — NBR 6118, 15.7.3)</td><td>multiplica o <b>E</b> (0,8 = redutor da NBR 8800 para 2ª ordem)</td></tr>
+    <tr><td>Taxa de armadura</td><td>padrão para barras (1%) e placas (0,3%); fyk da armadura (500 MPa)</td><td>—</td></tr>
+  </table>
+  <p>Fator de rigidez e taxa de armadura também podem ser dados <b>em cada barra ou placa</b> (campo vazio = o do material).</p>
+  <div class="box warn"><b>Atenção:</b> o fator de rigidez e a taxa de armadura só valem com a <b>análise avançada de materiais</b> ligada. Desligada, o modelo usa a rigidez bruta em todas as análises.</div>
+</section>
+
+<section id="analises">
+  <h2><span class="n">5</span>As análises</h2>
+  <table>
+    <tr><th>Botão</th><th>O que mostra</th><th>Como é calculado</th></tr>
+    <tr><td>Geometria</td><td>O modelo, com a malha clara das placas e os pontos de encaixe.</td><td>—</td></tr>
+    <tr><td>Deformada</td><td>A forma deformada pelas cargas, em escala exagerada (controle "Exagero").</td><td>Estática linear elástica.</td></tr>
+    <tr><td>Esforços</td><td>Diagrama de N, Vy, Vz, T, My ou Mz nas barras e nas faixas das placas; valores opcionais.</td><td>Mesma estática; nas placas, esforço por metro de largura da faixa (kN/m, kN·m/m), com M e V da flexão para fora do plano.</td></tr>
+    <tr><td>Modos de flambagem</td><td>Os 4 primeiros modos de flambagem (seletor "Modo").</td><td>Autovalores K·φ = λ·Kg·φ, com a compressão da estática. Só barras comprimidas entram; as diagonais das placas ficam de fora.</td></tr>
+    <tr><td>Modos de vibração</td><td>Os 4 primeiros modos de vibração.</td><td>Autovalores com massa concentrada nos nós, só a do peso próprio (ρ × volume). As cargas não viram massa.</td></tr>
+    <tr><td>Etapas de carregamento</td><td>Fissuração, rótulas, charneiras, descarga, instabilidade, passo a passo até o colapso.</td><td>Ver as seções 7 a 9. Exige a análise avançada.</td></tr>
+  </table>
+<div class="figs"><figure class=""><img src="guia/deformada.svg" alt="" loading="lazy"><figcaption><b>Deformada</b> — exemplo "Biapoiada × biengastada × balanço".</figcaption></figure><figure class=""><img src="guia/esforcos.svg" alt="" loading="lazy"><figcaption><b>Esforços</b> — My no "Pórtico plano", com os valores ligados.</figcaption></figure><figure class=""><img src="guia/flambagem_portico.svg" alt="" loading="lazy"><figcaption><b>Modos de flambagem</b>, modo 1 do "Pórtico plano": deslocável, o pórtico inteiro desloca de lado.</figcaption></figure><figure class=""><img src="guia/flambagem_contraventado.svg" alt="" loading="lazy"><figcaption><b>Modos de flambagem</b>, modo 1 do "Pórtico plano contraventado": o contraventamento impede o deslocamento lateral e o modo muda.</figcaption></figure></div>
+<figure class=""><img src="guia/vibracao.svg" alt="" loading="lazy"><figcaption><b>Modos de vibração</b>, modo 1 do "Pórtico espacial com lajes".</figcaption></figure>
+  <p>Os cálculos rodam em fatias e mostram uma barra de progresso no canto superior direito, com o botão <b>■ Parar</b>. Nas etapas, parar guarda o que já foi calculado; nas outras análises, clique de novo no botão da análise para recalcular.</p>
+</section>
+
+<section id="placas">
+  <h2><span class="n">6</span>Placas: a grelha</h2>
+  <p>As placas são representadas por uma <b>grelha de barras</b> (analogia de grelha), não por elementos de placa. A malha tem o passo definido em "Grade e malha", alinhada à origem global, para placas vizinhas compartilharem os nós.</p>
+  <ul>
+    <li><b>Faixas</b> nas duas direções, com a largura de influência da malha: inércia w·t³/12 para fora do plano, torção J = w·t³/6.</li>
+    <li><b>Diagonais invisíveis</b> dão a rigidez de cisalhamento no plano (efeito de chapa), sem flexão relevante.</li>
+    <li>Células cortadas pelo contorno viram triângulos de barras.</li>
+  </ul>
+<div class="figs"><figure class=""><img src="guia/laje_deformada.svg" alt="" loading="lazy"><figcaption><b>Deformada</b> da "Laje retangular apoiada": a grelha desenhada sobre a placa.</figcaption></figure><figure class=""><img src="guia/laje_esforcos.svg" alt="" loading="lazy"><figcaption><b>Esforços</b> na mesma laje: My nas faixas da direção X, por metro de largura.</figcaption></figure></div>
+  <p>Conferido contra Timoshenko na placa quadrada apoiada: momento central 0,0376·q·a² (teoria 0,0368) e flecha 0,00412·q·a⁴/D (teoria 0,00406).</p>
+</section>
+
+<section id="etapas">
+  <h2><span class="n">7</span>Etapas de carregamento <span class="tag t-av">análise avançada</span></h2>
+  <p>Todas as cargas do modelo são multiplicadas por um fator <b>λ</b> que cresce de zero. λ = 1 é a carga que você aplicou. O cálculo anda <b>de evento em evento</b>: entre dois eventos o comportamento é linear; em cada evento a rigidez muda e o cálculo continua com a nova rigidez.</p>
+  <div class="box"><b>Antes de abrir as etapas:</b> confira materiais (fck, fy, fyk), redutores de rigidez e taxa de armadura. Se a análise avançada estiver desligada, o app pede essa confirmação e liga a análise avançada e o P-Δ juntos.</div>
+  <h3>Concreto, em cada direção de flexão</h3>
+  <ol class="ord">
+    <li><b>Inércia bruta</b> até o momento de fissuração <span class="f">Mr = α · fctk,inf · I / yt</span> (NBR 6118, 17.3.1), com <span class="f">fctk,inf = 0,7 · 0,3 · fck^(2/3)</span> e α = 1,5 em retângulo e círculo, 1,2 em T, 1,3 nas demais.</li>
+    <li><b>Fissura:</b> a inércia cai para a bruta × o <b>fator de rigidez</b> do material ou do elemento. Com fator 1, a fissura aparece no desenho mas não muda a rigidez.</li>
+    <li><b>Rótula plástica</b> no momento resistente pela taxa de armadura: <span class="f">As = ρ · b · d</span>, d = 0,9h, armadura na face tracionada, fyk e 0,85·fck. Se a taxa for menor que a mínima (Mp &lt; Mr), Mp é tomado igual a Mr e o painel avisa.</li>
+  </ol>
+  <h3>Aço</h3>
+  <ul>
+    <li>Rótula em <span class="f">Mp = Z · fy</span>, reduzido pela normal do instante: seção cheia e tubo 1 − n²; perfis I, T, U no eixo forte 1,18(1 − n), no fraco 1,19(1 − n²), limitados a 1 (n = N/Np).</li>
+    <li>Escoamento axial em <span class="f">Np = A · fy</span>.</li>
+  </ul>
+  <h3>Placas</h3>
+  <ul>
+    <li>Cada faixa fissura e forma charneira como uma barra de concreto, com a largura da faixa.</li>
+    <li>A torção da faixa se esgota pelo <b>critério de Johansen</b>, <span class="f">(mp − |mx|)(mp − |my|) ≥ mxy²</span>. Uma charneira zera a torção da faixa. Sem isso a grelha nunca formava mecanismo.</li>
+    <li>As charneiras formam o padrão de linhas de ruptura (cantos em diagonal, linha central no vão maior).</li>
+  </ul>
+<figure class=""><img src="guia/etapas_viga.svg" alt="" loading="lazy"><figcaption><b>Viga de aço biengastada</b>, último passo (λ = 2,89): rótulas 1 e 2 nos engastes e 3 no meio do vão — o mecanismo de 16·Mp/L².</figcaption></figure>
+  <h3>Rótula</h3>
+  <p>A extremidade do elemento passa a girar livre, carregando o momento constante Mp. Uma rótula no meio de uma barra contínua, ou na quina de um pórtico com duas barras, conta uma vez só.</p>
+<div class="figs"><figure class=""><img src="guia/etapas_portico.svg" alt="" loading="lazy"><figcaption><b>Pórtico de concreto</b> sem P-Δ, último passo (λ = 2,47): fissuras em laranja do lado tracionado e rótulas numeradas pela ordem de formação.</figcaption></figure><figure class=""><img src="guia/etapas_laje.svg" alt="" loading="lazy"><figcaption><b>Laje apoiada</b>, último passo (λ = 2,16): charneiras em vermelho saindo dos cantos e se juntando no vão maior; faixas fissuradas em laranja.</figcaption></figure></div>
+  <h3>Descarga elástica</h3>
+  <p>A rótula funciona como uma <b>catraca</b>: gira livre só no sentido do momento que a formou. Se o giro inverter, ela volta a travar, guarda o giro residual e o momento passa a cair elasticamente a partir de Mp. Se o momento voltar a Mp, ela reabre (mantém o número). Sem isso apareciam mecanismos falsos, como uma "punção" na laje em L. A torção esgotada das faixas fica liberada de vez.</p>
+  <h3>Quando o cálculo para</h3>
+  <table class="lv">
+    <tr><td>Mecanismo formado</td><td>As rótulas tornaram a estrutura hipostática: a rigidez não segura mais a carga.</td></tr>
+    <tr><td>Instabilidade (P-Δ)</td><td>A compressão esgotou a rigidez antes de formar um mecanismo (seção 8).</td></tr>
+    <tr><td>λ passaria de 10.000</td><td>Nenhum limite seria atingido com este carregamento (por exemplo, só tração em barra sem escoamento).</td></tr>
+    <tr><td>Parado pelo usuário</td><td>Você clicou em Parar; os passos até ali ficam disponíveis.</td></tr>
+  </table>
+</section>
+
+<section id="pdelta">
+  <h2><span class="n">8</span>P-Δ e instabilidade <span class="tag t-av">análise avançada</span></h2>
+  <p>Com o botão <b>P-Δ (2ª ordem)</b> ligado (padrão quando a análise avançada é ligada), o equilíbrio das etapas é escrito na <b>posição deformada</b>: a compressão reduz a rigidez à flexão e a tração aumenta. Entram juntos o P-Δ (deslocamento entre os nós) e o P-δ (curvatura ao longo da barra, que é dividida em pelo menos 4 elementos).</p>
+  <ul>
+    <li>Vale só nas etapas de carregamento; deformada, esforços e flambagem continuam lineares.</li>
+    <li>Usa a rigidez do modelo: o concreto começa bruto e cai para o fator ao fissurar; o aço com o redutor do material.</li>
+    <li><b>Não cria imperfeição automática.</b> Uma estrutura perfeita sob compressão pura só sai do lugar na carga crítica. Para ver a amplificação, aplique uma carga horizontal equivalente (desaprumo).</li>
+    <li>O cálculo <b>para no pico</b>: a curva λ × deslocamento termina no ponto mais alto, sem o ramo descendente.</li>
+  </ul>
+  <h3>Para que serve na aula</h3>
+  <p>Comparar o mesmo modelo com e sem P-Δ mostra o peso da 2ª ordem. Com plastificação, aparece a <b>instabilidade inelástica</b>: abaixo tanto do colapso plástico quanto da flambagem elástica. A fórmula de Merchant–Rankine estima esse valor: <span class="f">1/λ ≈ 1/λp + 1/λcr</span>.</p>
+<figure class="escuro"><img src="guia/curva_pdelta.svg" alt="" loading="lazy"><figcaption><b>Mesmo pórtico de concreto, com e sem P-Δ</b>: até a carga aplicada as curvas quase coincidem; depois a 2ª ordem amolece a estrutura, e ela perde a estabilidade antes de formar o mecanismo.</figcaption></figure>
+  <table>
+    <tr><th>Caso conferido</th><th>App</th><th>Referência</th></tr>
+    <tr><td>Pilar de aço em balanço 0,2×0,2 m, L 3 m, P 3000 kN, H 10 kN: topo em λ = 1</td><td>5,66 mm</td><td>5,69 mm exato (1ª ordem 3,37 mm)</td></tr>
+    <tr><td>Mesmo pilar: instabilidade</td><td>λ 2,41</td><td>λcr 2,437</td></tr>
+    <tr><td>Exemplo "Coluna"</td><td>λ 4,90</td><td>flambagem 4,905</td></tr>
+    <tr><td>Pórtico de concreto (exemplo)</td><td>λ 1,93</td><td>Merchant–Rankine 1,99 (sem P-Δ: 2,47)</td></tr>
+  </table>
+  <p>Não inclui grandes deslocamentos nem a rigidez geométrica de membrana das placas.</p>
+</section>
+
+<section id="ler">
+  <h2><span class="n">9</span>Lendo o resultado das etapas</h2>
+  <table class="lv">
+    <tr><td>Controle "Passo"</td><td>Botões ▼ ▲ (ou as setas do teclado no campo) andam um passo; o campo aceita o número digitado e o controle deslizante percorre tudo. Vai do passo 0 (sem carga) ao último. Há sempre um passo em λ = 1 (carga aplicada). "Animar" percorre os passos.</td></tr>
+    <tr><td>Caixa do λ</td><td>No canto inferior direito: passo, λ, evento e, no último, o motivo do fim. Sai também no SVG/PNG (Exportação › Caixa de λ).</td></tr>
+    <tr><td>Fissuras (laranja)</td><td>Barras: traço do lado tracionado. Placas: a faixa inteira, cheia na face inferior e tracejada na superior.</td></tr>
+    <tr><td>Rótulas (vermelho)</td><td>Círculos numerados pela ordem de formação. Vazado = rótula que descarregou.</td></tr>
+    <tr><td>Charneiras (vermelho)</td><td>Traço atravessando a faixa; tracejado = face superior (momento negativo); claro = descarregou.</td></tr>
+    <tr><td>Curva λ × deslocamento</td><td>Do nó de controle: automático (o de maior deslocamento) ou "Escolher no desenho". Clicar num ponto da curva vai ao passo. Pontos vermelhos = rótulas; com P-Δ a linha passa pelos subtrechos e fica curva.</td></tr>
+    <tr><td>Diagrama no passo</td><td>"Diagrama de esforços no passo" mostra os esforços daquele λ.</td></tr>
+  </table>
+  <p>Perto do colapso das lajes podem aparecer vários passos no mesmo λ, com charneiras descarregando e reabrindo: é o patamar plástico, em que a forma do mecanismo não é única.</p>
+</section>
+
+<section id="visual">
+  <h2><span class="n">10</span>Visibilidade e exportação</h2>
+  <table class="lv">
+    <tr><td>Exibir somente a seleção</td><td>Deformada, diagramas, fissuras e rótulas só nas barras e placas selecionadas; o resto fica como indeformada tracejada. Acompanha a seleção; sem nada selecionado, mostra o modelo todo.</td></tr>
+    <tr><td>Cargas</td><td>Mostra as cargas (nas etapas, acompanhando a deformada).</td></tr>
+    <tr><td>Preencher placas</td><td>Preenche as placas na deformada.</td></tr>
+    <tr><td>Extrudar seções</td><td>Desenha as seções e espessuras em volume, transparente.</td></tr>
+    <tr><td>Indeformada</td><td>Indeformada tracejada sob a deformada.</td></tr>
+    <tr><td>Animar</td><td>Oscila a deformada ou o modo; nas etapas, percorre os passos.</td></tr>
+    <tr><td>Grade / Fundo transparente</td><td>Opções do SVG e do PNG exportados.</td></tr>
+    <tr><td>SVG, PNG, GIF</td><td>Botões da barra superior. O GIF é um ciclo da animação; nas etapas, um quadro por passo.</td></tr>
+  </table>
+</section>
+
+<section id="limites">
+  <h2><span class="n">11</span>O que o app não faz</h2>
+  <div class="box red"><b>Não use para dimensionar.</b> É ilustração com cálculo simplificado.</div>
+  <ul>
+    <li>Pequenos deslocamentos e rotações; o P-Δ é a única não linearidade geométrica, e só nas etapas.</li>
+    <li>Placas pela analogia de grelha, sem elemento de placa; sem limite de membrana (viga-parede e chapa comprimida não têm evento nas etapas) e sem flambagem por cisalhamento de chapa.</li>
+    <li>Placas que se encontram fora de um bordo não se ligam.</li>
+    <li>Concreto sem interação N–M nas etapas; armadura simplificada pela taxa, em uma face.</li>
+    <li>Vibração só com a massa do peso próprio.</li>
+    <li>Etapas com carga proporcional e controle de carga: param no pico.</li>
+  </ul>
+</section>
+
+<section id="roteiros">
+  <h2><span class="n">12</span>Roteiros de aula</h2>
+  <p>Todos partem dos exemplos (menu "Exemplos…"). Os exemplos abrem em Geometria; escolha a análise nos botões do desenho.</p>
+  <h3>Vínculos e deformada</h3>
+  <p><b>Biapoiada × biengastada × balanço</b> e <b>Balanço: engaste rígido × elástico</b>, em Deformada e Esforços (My). Mostre como o vínculo muda a forma e os momentos.</p>
+  <h3>Comprimento de flambagem</h3>
+  <p><b>Coluna</b> e <b>Pilar: engaste × engaste numa direção só</b> em Modos de flambagem. Depois <b>Pórtico plano</b> e <b>Pórtico plano contraventado</b>: o contraventamento muda o modo de deslocável para indeslocável.</p>
+  <h3>Rótulas plásticas e colapso</h3>
+  <p><b>Viga de aço biengastada: rótulas</b> em Etapas: as rótulas dos apoios surgem em qL²/12 = Mp e o colapso vem em 16Mp/L² (λ ≈ 2,89), com a terceira rótula no meio do vão. Compare com a biapoiada, que colapsa em 8Mp/L² com uma rótula só.</p>
+  <h3>Fissuração e redistribuição</h3>
+  <p><b>Pórtico de concreto: fissuras e rótulas</b> em Etapas: a fissuração avança, as rótulas se formam em ordem, o mecanismo combinado aparece. Com o P-Δ desligado, mude o fator de rigidez do concreto: o colapso plástico não muda, só o caminho até ele.</p>
+  <h3>Segunda ordem</h3>
+  <p>No mesmo pórtico, desligue e ligue o P-Δ: o colapso plástico em λ 2,47 vira instabilidade em λ 1,93. Compare as curvas λ × deslocamento.</p>
+  <h3>Linhas de ruptura</h3>
+  <p><b>Laje apoiada: charneiras</b> em Etapas: as charneiras saem dos cantos e se juntam na linha central do vão maior (λ ≈ 2,15 contra 2,07 da teoria das charneiras). Troque os apoios dos bordos por engaste e aparecem as charneiras negativas, tracejadas, ao longo deles.</p>
+  <h3>Vibração</h3>
+  <p><b>Pórtico espacial com lajes</b> em Modos de vibração: percorra os modos 1 a 4 e discuta a direção e o tipo de cada um.</p>
+</section>
+
+<section id="atalhos">
+  <h2><span class="n">13</span>Atalhos</h2>
+  <table>
+    <tr><th>Tecla</th><th>Ação</th></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Cancela o desenho em curso, fecha janelas e volta para Selecionar</td></tr>
+    <tr><td><kbd>B</kbd> <kbd>P</kbd> <kbd>A</kbd> <kbd>L</kbd></td><td>Barra, Placa, Apoio no nó, Apoio linear</td></tr>
+    <tr><td><kbd>F</kbd> <kbd>Q</kbd> <kbd>C</kbd> <kbd>R</kbd></td><td>Força no nó, Carga na barra, Carga linear, Pressão na placa</td></tr>
+    <tr><td><kbd>Enter</kbd></td><td>Fecha o contorno da placa</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+clique</td><td>Soma à seleção objetos do mesmo tipo</td></tr>
+    <tr><td><kbd>Delete</kbd></td><td>Apaga a seleção (e as cargas presas a ela)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Desfazer / refazer</td></tr>
+    <tr><td><kbd>PgUp</kbd> / <kbd>PgDn</kbd></td><td>Próximo nível ou eixo do plano de trabalho</td></tr>
+    <tr><td><kbd>Home</kbd></td><td>Enquadrar</td></tr>
+    <tr><td>Roda do mouse</td><td>Zoom</td></tr>
+    <tr><td>Botão do meio ou <kbd>Espaço</kbd> + arrastar</td><td>Mover o desenho</td></tr>
+  </table>
+</section>
+
+</main>
+</div>
+</body>
+</html>
